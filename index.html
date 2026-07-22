@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0F1D2E">
+<title>Controle de Gastos</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+  :root{
+    --bg:#0F1D2E; --panel:#152840; --panelAlt:#1B3049; --grid:#25405C; --gridSoft:#1D3247;
+    --ink:#E8EFF4; --inkMuted:#7E97AC; --accent:#E8862B; --good:#4FAE8A; --bad:#E2604F;
+  }
+  * { box-sizing: border-box; }
+  html,body{ margin:0; padding:0; background:var(--bg); font-family:'Manrope',sans-serif; }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+  .page{ min-height:100vh; padding:20px 14px 40px; }
+  .container{ max-width:520px; margin:0 auto; }
+  .blueprint{
+    background-image:
+      linear-gradient(var(--gridSoft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--gridSoft) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  .title-block{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid var(--accent); padding-bottom:12px; margin-bottom:18px; }
+  .eyebrow{ font-size:10px; letter-spacing:.14em; color:var(--accent); margin-bottom:4px; font-weight:700; }
+  .title{ font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-0.01em; }
+  .title-meta{ text-align:right; font-size:11px; color:var(--inkMuted); line-height:1.5; }
+  .error-box{ background:rgba(226,96,79,.12); border:1px solid var(--bad); color:var(--bad); border-radius:4px; padding:8px 12px; font-size:13px; margin-bottom:14px; display:none; }
+  .card{ background:var(--panel); border:1px solid var(--grid); border-radius:6px; padding:16px; margin-bottom:16px; }
+  .card-label{ font-size:10px; letter-spacing:.1em; color:var(--inkMuted); margin-bottom:14px; font-weight:700; }
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field-label{ display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--inkMuted); }
+  input{ background:var(--bg); border:1px solid var(--grid); color:var(--ink); border-radius:4px; padding:10px 12px; font-size:15px; width:100%; outline:none; font-family:inherit; }
+  input:focus{ border-color:var(--accent); }
+  input::placeholder{ color:var(--inkMuted); }
+  .btn{ background:var(--accent); color:#17110A; border:none; border-radius:4px; padding:12px 18px; font-weight:700; font-size:14px; letter-spacing:.03em; cursor:pointer; text-transform:uppercase; margin-top:14px; }
+  .btn:active{ transform:translateY(1px); }
+  .stats-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .stat-card{ background:var(--panelAlt); border:1px solid var(--grid); border-radius:6px; padding:14px; }
+  .stat-label{ font-size:11px; color:var(--inkMuted); margin-bottom:8px; line-height:1.3; }
+  .stat-value{ font-size:19px; color:var(--ink); font-weight:700; }
+  .stat-sub{ font-size:10px; color:var(--inkMuted); margin-top:4px; text-transform:capitalize; }
+  .dim-row{ margin-bottom:16px; }
+  .dim-top{ display:flex; justify-content:space-between; margin-bottom:6px; }
+  .dim-label{ font-size:11px; letter-spacing:.06em; color:var(--inkMuted); }
+  .dim-track{ display:flex; align-items:center; }
+  .dim-bar{ flex:1; position:relative; height:14px; }
+  .delta-callout{ margin-top:4px; padding-top:14px; border-top:1px dashed var(--grid); font-size:14px; text-align:center; }
+  .history-row{ display:flex; align-items:center; gap:8px; padding:9px 4px; border-bottom:1px solid var(--gridSoft); cursor:pointer; }
+  .del-btn{ opacity:.35; background:none; border:none; color:var(--bad); cursor:pointer; font-size:12px; }
+  .history-row:hover .del-btn, .history-row:active .del-btn{ opacity:1; }
+  .footer-note{ font-size:11px; color:var(--inkMuted); text-align:center; margin-top:8px; line-height:1.5; }
+  ::-webkit-scrollbar{ width:6px; height:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--grid); border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="container">
+    <div class="title-block">
+      <div>
+        <div class="eyebrow">CONTROLE DE GASTOS · PLANILHA DIÁRIA</div>
+        <div class="title">Transporte &amp; Almoço</div>
+      </div>
+      <div class="title-meta mono" id="titleMeta"></div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="card blueprint">
+      <div class="card-label">LANÇAMENTO DO DIA</div>
+      <div class="form-grid">
+        <label class="field-label">Data
+          <input type="date" id="fDate">
+        </label>
+        <label class="field-label">Transporte · ida (R$)
+          <input type="text" inputmode="decimal" placeholder="0,00" id="fIda">
+        </label>
+        <label class="field-label">Transporte · volta (R$)
+          <input type="text" inputmode="decimal" placeholder="0,00" id="fVolta">
+        </label>
+        <label class="field-label">Almoço (R$)
+          <input type="text" inputmode="decimal" placeholder="0,00" id="fAlmoco">
+        </label>
+      </div>
+      <button class="btn" id="saveBtn">Salvar lançamento</button>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="card blueprint">
+      <div class="card-label">COMPARATIVO SEMANAL — LINHA DE COTA</div>
+      <div id="dimensionArea"></div>
+      <div class="delta-callout" id="deltaCallout"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">ÚLTIMOS LANÇAMENTOS</div>
+      <div id="historyArea"></div>
+    </div>
+
+    <div class="footer-note">Os dados ficam salvos neste celular (neste navegador). Se limpar os dados do navegador, o histórico é apagado — use o botão de exportar para fazer backup.</div>
+    <button class="btn" id="exportBtn" style="background:var(--panelAlt); color:var(--ink); border:1px solid var(--grid); width:100%; margin-top:12px;">Exportar backup (.json)</button>
+  </div>
+</div>
+
+<script>
+const COLORS = { accent:'#E8862B', muted:'#7E97AC', grid:'#25405C', good:'#4FAE8A', bad:'#E2604F', ink:'#E8EFF4' };
+const STORAGE_KEY = 'gastos:entries';
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function toDateStr(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function parseDateStr(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function toBR(s){ const [y,m,d]=s.split('-'); return `${d}/${m}`; }
+function getMonday(d){ const date=new Date(d); const day=date.getDay(); const diff = day===0?-6:1-day; date.setDate(date.getDate()+diff); date.setHours(0,0,0,0); return date; }
+function addDays(d,n){ const date=new Date(d); date.setDate(date.getDate()+n); return date; }
+function fmtBRL(v){ return (v||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function weekNumber(d){ const first=new Date(d.getFullYear(),0,1); const days=Math.floor((d-first)/86400000); return Math.ceil((days+first.getDay()+1)/7); }
+
+function loadEntries(){
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch(e){ return {}; }
+}
+function saveEntries(entries){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+let entries = loadEntries();
+
+const fDate = document.getElementById('fDate');
+const fIda = document.getElementById('fIda');
+const fVolta = document.getElementById('fVolta');
+const fAlmoco = document.getElementById('fAlmoco');
+const errorBox = document.getElementById('errorBox');
+
+fDate.value = toDateStr(new Date());
+
+function loadFormFor(dateStr){
+  fDate.value = dateStr;
+  const e = entries[dateStr];
+  fIda.value = e ? String(e.ida) : '';
+  fVolta.value = e ? String(e.volta) : '';
+  fAlmoco.value = e ? String(e.almoco) : '';
+  render();
+}
+
+function showError(msg){
+  errorBox.style.display = msg ? 'block' : 'none';
+  errorBox.textContent = msg || '';
+}
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const idaN = parseFloat((fIda.value || '0').replace(',', '.'));
+  const voltaN = parseFloat((fVolta.value || '0').replace(',', '.'));
+  const almocoN = parseFloat((fAlmoco.value || '0').replace(',', '.'));
+  if ([idaN, voltaN, almocoN].some(n => isNaN(n) || n < 0)) {
+    showError('Os valores precisam ser números válidos e positivos.');
+    return;
+  }
+  showError('');
+  entries[fDate.value] = { ida: idaN, volta: voltaN, almoco: almocoN };
+  saveEntries(entries);
+  const btn = document.getElementById('saveBtn');
+  const original = btn.textContent;
+  btn.textContent = 'Salvo ✓';
+  setTimeout(() => btn.textContent = original, 1400);
+  render();
+});
+
+fDate.addEventListener('change', () => loadFormFor(fDate.value));
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup-gastos-${toDateStr(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+function computeStats(){
+  const today = parseDateStr(fDate.value);
+  const monday = getMonday(today);
+  const sunday = addDays(monday, 6);
+  const prevMonday = addDays(monday, -7);
+  const prevSunday = addDays(monday, -1);
+
+  function sumRange(start, end){
+    let transporte = 0, almocoTotal = 0, dias = 0;
+    Object.keys(entries).forEach(k => {
+      const d = parseDateStr(k);
+      if (d >= start && d <= end) {
+        const e = entries[k];
+        transporte += (e.ida||0) + (e.volta||0);
+        almocoTotal += e.almoco||0;
+        dias += 1;
+      }
+    });
+    return { transporte, almoco: almocoTotal, total: transporte + almocoTotal, dias };
+  }
+
+  const semanaAtual = sumRange(monday, sunday);
+  const semanaAnterior = sumRange(prevMonday, prevSunday);
+  const media = semanaAtual.dias > 0 ? semanaAtual.total / semanaAtual.dias : 0;
+  const delta = semanaAtual.total - semanaAnterior.total;
+  const deltaPct = semanaAnterior.total > 0 ? (delta/semanaAnterior.total)*100 : null;
+
+  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  const monthEnd = new Date(today.getFullYear(), today.getMonth()+1, 0);
+  const mensal = sumRange(monthStart, monthEnd);
+
+  return { monday, sunday, semanaAtual, semanaAnterior, media, delta, deltaPct, mensal };
+}
+
+function dimensionRow(label, value, max, color){
+  const pct = Math.max(4, Math.min(100, (value/max)*100));
+  return `
+    <div class="dim-row">
+      <div class="dim-top">
+        <span class="dim-label">${label}</span>
+        <span class="mono" style="font-size:13px;color:var(--ink)">${fmtBRL(value)}</span>
+      </div>
+      <div class="dim-track">
+        <div style="width:6px;height:14px;border-left:1px solid ${color}"></div>
+        <div class="dim-bar">
+          <div style="position:absolute;top:6px;left:0;right:0;height:1px;background:${COLORS.grid}"></div>
+          <div style="position:absolute;top:6px;left:0;width:${pct}%;height:1px;background:${color}"></div>
+          <div style="position:absolute;top:0;left:${pct}%;width:1px;height:14px;background:${color}"></div>
+        </div>
+        <div style="width:6px;height:14px;border-right:1px solid ${color}"></div>
+      </div>
+    </div>`;
+}
+
+function render(){
+  const s = computeStats();
+  document.getElementById('titleMeta').innerHTML = `
+    <div>SEM Nº ${weekNumber(parseDateStr(fDate.value))}</div>
+    <div>${toBR(toDateStr(s.monday))}–${toBR(toDateStr(s.sunday))}</div>`;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Transporte na semana</div><div class="stat-value mono">${fmtBRL(s.semanaAtual.transporte)}</div></div>
+    <div class="stat-card"><div class="stat-label">Almoço na semana</div><div class="stat-value mono">${fmtBRL(s.semanaAtual.almoco)}</div></div>
+    <div class="stat-card"><div class="stat-label">Média diária (semana)</div><div class="stat-value mono">${fmtBRL(s.media)}</div><div class="stat-sub">${s.semanaAtual.dias} dia(s) lançado(s)</div></div>
+    <div class="stat-card"><div class="stat-label">Total no mês</div><div class="stat-value mono">${fmtBRL(s.mensal.total)}</div><div class="stat-sub">${parseDateStr(fDate.value).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</div></div>
+  `;
+
+  const maxBar = Math.max(s.semanaAtual.total, s.semanaAnterior.total, 1);
+  document.getElementById('dimensionArea').innerHTML =
+    dimensionRow('ESTA SEMANA', s.semanaAtual.total, maxBar, COLORS.accent) +
+    dimensionRow('SEMANA ANTERIOR', s.semanaAnterior.total, maxBar, COLORS.muted);
+
+  let deltaHtml;
+  if (s.semanaAnterior.total === 0 && s.semanaAtual.total === 0) {
+    deltaHtml = `<span style="color:${COLORS.muted}">Sem dados suficientes para comparar ainda.</span>`;
+  } else if (s.delta === 0) {
+    deltaHtml = `<span style="color:${COLORS.muted}">Gasto igual ao da semana anterior.</span>`;
+  } else if (s.delta > 0) {
+    deltaHtml = `<span style="color:${COLORS.bad}">▲ Gastou <b class="mono">${fmtBRL(s.delta)}</b> a mais que a semana passada${s.deltaPct!==null ? ` (+${s.deltaPct.toFixed(0)}%)` : ''}</span>`;
+  } else {
+    deltaHtml = `<span style="color:${COLORS.good}">▼ Economizou <b class="mono">${fmtBRL(Math.abs(s.delta))}</b> em relação à semana passada${s.deltaPct!==null ? ` (${s.deltaPct.toFixed(0)}%)` : ''}</span>`;
+  }
+  document.getElementById('deltaCallout').innerHTML = deltaHtml;
+
+  const rows = Object.keys(entries).sort((a,b) => a < b ? 1 : -1).slice(0, 30);
+  const historyArea = document.getElementById('historyArea');
+  if (rows.length === 0) {
+    historyArea.innerHTML = `<div style="color:var(--inkMuted);padding:12px 0">Nenhum lançamento ainda. Preencha o formulário acima para começar.</div>`;
+  } else {
+    historyArea.innerHTML = rows.map(k => {
+      const r = entries[k];
+      const total = (r.ida||0)+(r.volta||0)+(r.almoco||0);
+      return `
+        <div class="history-row" data-date="${k}">
+          <span class="mono" style="color:var(--inkMuted);width:44px">${toBR(k)}</span>
+          <span style="flex:1;color:var(--ink);font-size:13px">Transp. ${fmtBRL((r.ida||0)+(r.volta||0))} · Almoço ${fmtBRL(r.almoco)}</span>
+          <span class="mono" style="color:var(--accent);font-weight:700;margin-right:10px">${fmtBRL(total)}</span>
+          <button class="del-btn" data-date="${k}">excluir</button>
+        </div>`;
+    }).join('');
+
+    historyArea.querySelectorAll('.history-row').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.classList.contains('del-btn')) return;
+        loadFormFor(row.dataset.date);
+      });
+    });
+    historyArea.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        delete entries[btn.dataset.date];
+        saveEntries(entries);
+        render();
+      });
+    });
+  }
+}
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

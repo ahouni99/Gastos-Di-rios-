@@ -1,0 +1,14 @@
+{
+  "name": "Controle de Gastos - Transporte & Almoço",
+  "short_name": "Gastos",
+  "description": "Controle diário de gastos com transporte e almoço, com resumo semanal e mensal.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0F1D2E",
+  "theme_color": "#0F1D2E",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
